@@ -1,9 +1,35 @@
 param(
     [Parameter(Position=0)]
-    [string]$Command
+    [string]$Command,
+	[Parameter(Position=1)]
+    [string]$Message
 )
 
 switch ($Command) {
+	"push" {
+		if (-not $Message) {
+			Write-Host "❗ You must provide a commit message." -ForegroundColor Red
+			Write-Host "Example: rb push 'fix login issue'" -ForegroundColor Yellow
+			exit 1
+		}
+
+		# Get current branch name
+		$branch = git rev-parse --abbrev-ref HEAD
+
+		Write-Host ""
+		Write-Host "✅ Committing and pushing to branch: $branch" -ForegroundColor Cyan
+		Write-Host "------------------------------------------------" -ForegroundColor DarkGray
+
+		git add .
+		git commit -m "$Message"
+		git push origin $branch
+
+		if ($LASTEXITCODE -eq 0) {
+			Write-Host "✅ Pushed successfully to '$branch'" -ForegroundColor Green
+		} else {
+			Write-Host "⚠️ Push failed" -ForegroundColor Red
+		}
+	}
     "reset" {
         # Try to read the compose name directly from docker-compose.yml
         $composeFile = Join-Path (Get-Location) "docker-compose.yml"
@@ -43,6 +69,6 @@ switch ($Command) {
         }
     }
     Default {
-        Write-Host "Usage: rb reset" -ForegroundColor Yellow
-    }
+		Write-Host "Usage: rb reset" -ForegroundColor Yellow
+	}
 }
